@@ -69,5 +69,6 @@ src/
 - [x] Paso 1: bootstrap, dependencias, PostgreSQL dev, esqueleto hexagonal
 - [x] Paso 2: core (config, database, security, exceptions, healthcheck)
 - [x] Paso 3: auth completo + migracion `0001` + bootstrap de admin
-- [ ] Pasos 4-9: geography, stations, measurements, meteorology, maps, analytics
+- [x] Paso 4: geography (points, polygons, CSV parcial, elevation grid deterministico)
+- [ ] Pasos 5-9: stations, measurements, meteorology, maps, analytics
 - [ ] Paso 10-11: integracion, verificacion y export de `openapi.json`

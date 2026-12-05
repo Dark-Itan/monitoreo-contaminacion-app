@@ -16,6 +16,7 @@ from src.core.database import Base
 # Importar los modelos de cada feature para poblar Base.metadata.
 # Se agregan a medida que avanza la implementacion:
 from src.features.auth.infrastructure import models as auth_models  # noqa: F401
+from src.features.geography.infrastructure import models as geography_models  # noqa: F401
 
 config = context.config
 
