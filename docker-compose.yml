@@ -1,0 +1,27 @@
+# ============================================================
+# SOLO DESARROLLO LOCAL.
+# En AWS la base de datos vive en su propia instancia (RDS/EC2)
+# y el backend se conecta via DB_HOST/DB_PORT/DB_USER/...
+# No usar este archivo en produccion.
+# ============================================================
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: monitoreo-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-monitoreo}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-monitoreo_dev_password}
+      POSTGRES_DB: ${DB_NAME:-monitoreo}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - monitoreo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-monitoreo} -d ${DB_NAME:-monitoreo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  monitoreo_pgdata:
