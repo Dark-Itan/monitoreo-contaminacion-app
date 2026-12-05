@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from src.core.exceptions import ValidationAppError
+from src.core.validation import ElevationMeters, Latitude, Longitude
 
 
 def _validate_name(value: str) -> str:
@@ -26,9 +27,9 @@ def _validate_name(value: str) -> str:
 
 class GeoPointCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
-    lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
-    elevation_m: float = Field(ge=-500, le=9000, allow_inf_nan=False)
+    lat: Latitude
+    lon: Longitude
+    elevation_m: ElevationMeters
 
     @field_validator("name")
     @classmethod
@@ -38,11 +39,9 @@ class GeoPointCreate(BaseModel):
 
 class GeoPointUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
-    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
-    lon: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
-    elevation_m: float | None = Field(
-        default=None, ge=-500, le=9000, allow_inf_nan=False
-    )
+    lat: Latitude | None = None
+    lon: Longitude | None = None
+    elevation_m: ElevationMeters | None = None
 
     @field_validator("name")
     @classmethod
@@ -132,10 +131,10 @@ class ImportResult(BaseModel):
 
 
 class BBox(BaseModel):
-    min_lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
-    min_lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
-    max_lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
-    max_lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    min_lon: Longitude
+    min_lat: Latitude
+    max_lon: Longitude
+    max_lat: Latitude
 
     @model_validator(mode="after")
     def validate_order(self) -> "BBox":

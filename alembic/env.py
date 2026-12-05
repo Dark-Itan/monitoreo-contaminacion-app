@@ -17,6 +17,7 @@ from src.core.database import Base
 # Se agregan a medida que avanza la implementacion:
 from src.features.auth.infrastructure import models as auth_models  # noqa: F401
 from src.features.geography.infrastructure import models as geography_models  # noqa: F401
+from src.features.stations.infrastructure import models as stations_models  # noqa: F401
 
 config = context.config
 
