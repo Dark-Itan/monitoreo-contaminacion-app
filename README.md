@@ -72,5 +72,7 @@ src/
 - [x] Paso 4: geography (points, polygons, CSV parcial, elevation grid deterministico)
 - [x] Paso 5: stations (CRUD, filtros, toggle, code unico, FK zone_id)
 - [x] Paso 6: measurements (paginacion, rangos, unidad, estacion activa, CSV parcial)
-- [ ] Pasos 7-9: meteorology, maps, analytics
+- [x] Paso 7: meteorology (POST/GET, rangos meteorologicos, estacion activa)
+- [x] Paso 8: maps (IDW numpy, heatmap, zonas criticas con scipy.ndimage.label)
+- [ ] Paso 9: analytics (series, compare, report)
 - [ ] Paso 10-11: integracion, verificacion y export de `openapi.json`

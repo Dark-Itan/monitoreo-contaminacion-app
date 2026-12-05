@@ -19,6 +19,7 @@ from src.features.auth.infrastructure import models as auth_models  # noqa: F401
 from src.features.geography.infrastructure import models as geography_models  # noqa: F401
 from src.features.stations.infrastructure import models as stations_models  # noqa: F401
 from src.features.measurements.infrastructure import models as measurements_models  # noqa: F401
+from src.features.meteorology.infrastructure import models as meteorology_models  # noqa: F401
 
 config = context.config
 

@@ -1,0 +1,109 @@
+"""Casos de uso del feature maps."""
+from __future__ import annotations
+
+from datetime import date, datetime, time, timedelta, timezone
+
+import numpy as np
+
+from src.features.maps.domain.critical_zones import find_critical_zones
+from src.features.maps.domain.entities import (
+    CriticalZone,
+    Heatmap,
+    InterpolationMethod,
+    StationSample,
+)
+from src.features.maps.domain.errors import (
+    MapDataNotFoundError,
+    UnsupportedInterpolationMethodError,
+)
+from src.features.maps.domain.idw import GeoBounds, compute_bounds, idw_grid
+from src.features.maps.domain.repositories import MapDataRepository
+from src.features.measurements.domain.pollutants import Pollutant
+
+
+def _day_range(day: date) -> tuple[datetime, datetime]:
+    """Rango UTC [inicio del dia, inicio del dia siguiente)."""
+    start = datetime.combine(day, time.min, tzinfo=timezone.utc)
+    return start, start + timedelta(days=1)
+
+
+class HeatmapService:
+    def __init__(self, data: MapDataRepository) -> None:
+        self._data = data
+
+    def build_heatmap(
+        self,
+        *,
+        pollutant: Pollutant,
+        day: date,
+        method: InterpolationMethod,
+        resolution: int,
+    ) -> Heatmap:
+        if method is not InterpolationMethod.IDW:
+            raise UnsupportedInterpolationMethodError()
+
+        samples, bounds, grid = self._interpolate(
+            pollutant=pollutant,
+            day=day,
+            resolution=resolution,
+        )
+        return Heatmap(
+            pollutant=pollutant,
+            method=method,
+            bounds=bounds,
+            grid=grid.round(6).tolist(),
+            resolution=resolution,
+            stations=samples,
+            is_interpolated=True,
+            generated_at=datetime.now(timezone.utc),
+        )
+
+    def critical_zones(
+        self,
+        *,
+        pollutant: Pollutant,
+        day: date,
+        threshold: float,
+        resolution: int = 50,
+    ) -> list[CriticalZone]:
+        _, bounds, grid = self._interpolate(
+            pollutant=pollutant,
+            day=day,
+            resolution=resolution,
+        )
+        return find_critical_zones(grid, bounds, threshold)
+
+    def _interpolate(
+        self,
+        *,
+        pollutant: Pollutant,
+        day: date,
+        resolution: int,
+    ) -> tuple[list[StationSample], GeoBounds, np.ndarray]:
+        day_start, day_end = _day_range(day)
+        samples = self._data.station_values(
+            pollutant=pollutant,
+            day_start=day_start,
+            day_end=day_end,
+        )
+        if not samples:
+            raise MapDataNotFoundError()
+
+        bounds = compute_bounds(
+            [sample.lat for sample in samples],
+            [sample.lon for sample in samples],
+        )
+        grid = idw_grid(
+            station_lats=np.array(
+                [sample.lat for sample in samples], dtype=np.float64
+            ),
+            station_lons=np.array(
+                [sample.lon for sample in samples], dtype=np.float64
+            ),
+            values=np.array(
+                [sample.value for sample in samples], dtype=np.float64
+            ),
+            bounds=bounds,
+            resolution=resolution,
+        )
+        return samples, bounds, grid

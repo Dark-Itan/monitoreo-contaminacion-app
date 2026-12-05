@@ -85,11 +85,15 @@ def create_app() -> FastAPI:
     from src.features.geography.routes import router as geography_router
     from src.features.stations.routes import router as stations_router
     from src.features.measurements.routes import router as measurements_router
+    from src.features.meteorology.routes import router as meteorology_router
+    from src.features.maps.routes import router as maps_router
 
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(geography_router, prefix=settings.api_v1_prefix)
     app.include_router(stations_router, prefix=settings.api_v1_prefix)
     app.include_router(measurements_router, prefix=settings.api_v1_prefix)
+    app.include_router(meteorology_router, prefix=settings.api_v1_prefix)
+    app.include_router(maps_router, prefix=settings.api_v1_prefix)
 
     logger.info(
         "Aplicacion iniciada (env=%s, api=%s)",
