@@ -4,9 +4,12 @@ from __future__ import annotations
 from datetime import date as date_type
 
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import Response
 
-from src.features.auth.dependencies import get_current_user
-from src.features.auth.domain.entities import User
+from src.core.pdf import html_to_pdf
+from src.features.auth.dependencies import get_current_user, require_roles
+from src.features.auth.domain.entities import Role, User
+from src.features.maps.application.report import render_heatmap_html
 from src.features.maps.application.schemas import (
     CriticalZoneResponse,
     CriticalZonesResponse,
@@ -20,6 +23,8 @@ from src.features.maps.domain.entities import InterpolationMethod
 from src.features.measurements.domain.pollutants import Pollutant
 
 router = APIRouter(prefix="/maps", tags=["Mapas"])
+
+analista_or_admin = require_roles(Role.ANALISTA, Role.ADMIN)
 
 
 @router.get(
@@ -90,4 +95,54 @@ def get_critical_zones(
         zones=[
             CriticalZoneResponse.model_validate(zone) for zone in zones
         ]
+    )
+
+
+@router.get(
+    "/export",
+    status_code=status.HTTP_200_OK,
+    summary="Exportar heatmap como PDF",
+    responses={
+        200: {"content": {"application/pdf": {}}},
+        503: {"description": "Generador PDF no disponible"},
+    },
+)
+def export_heatmap(
+    pollutant: Pollutant = Query(..., description="Contaminante"),
+    date_value: date_type = Query(
+        ...,
+        alias="date",
+        description="Fecha UTC en formato YYYY-MM-DD",
+    ),
+    format: str = Query("pdf", description="Formato de salida (pdf)"),
+    method: InterpolationMethod = Query(
+        InterpolationMethod.IDW,
+        description="Metodo de interpolacion",
+    ),
+    resolution: int = Query(50, ge=2, le=200, description="Celdas por eje"),
+    service: HeatmapService = Depends(get_heatmap_service),
+    _: User = Depends(analista_or_admin),
+) -> Response:
+    if format.lower() != "pdf":
+        from src.core.exceptions import BadRequestError
+
+        raise BadRequestError(
+            "Solo se soporta format=pdf",
+            fields={"format": "Use pdf"},
+        )
+
+    heatmap = service.build_heatmap(
+        pollutant=pollutant,
+        day=date_value,
+        method=method,
+        resolution=resolution,
+    )
+    pdf_bytes = html_to_pdf(
+        render_heatmap_html(heatmap, date_label=date_value.isoformat())
+    )
+    filename = f"heatmap-{pollutant.value.lower()}-{date_value.isoformat()}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
     )

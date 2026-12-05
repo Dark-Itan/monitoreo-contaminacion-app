@@ -74,5 +74,5 @@ src/
 - [x] Paso 6: measurements (paginacion, rangos, unidad, estacion activa, CSV parcial)
 - [x] Paso 7: meteorology (POST/GET, rangos meteorologicos, estacion activa)
 - [x] Paso 8: maps (IDW numpy, heatmap, zonas criticas con scipy.ndimage.label)
-- [ ] Paso 9: analytics (series, compare, report)
+- [x] Paso 9: analytics (series/compare/report) + maps export PDF (fallback 503 sin GTK)
 - [ ] Paso 10-11: integracion, verificacion y export de `openapi.json`

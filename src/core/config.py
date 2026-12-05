@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
 
     # --- CORS: lista separada por comas ---
-    cors_origins: str = ""
+    cors_origins: str = "http://localhost:5173"
 
     @property
     def database_url(self) -> str:
