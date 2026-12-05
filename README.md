@@ -71,5 +71,6 @@ src/
 - [x] Paso 3: auth completo + migracion `0001` + bootstrap de admin
 - [x] Paso 4: geography (points, polygons, CSV parcial, elevation grid deterministico)
 - [x] Paso 5: stations (CRUD, filtros, toggle, code unico, FK zone_id)
-- [ ] Pasos 6-9: measurements, meteorology, maps, analytics
+- [x] Paso 6: measurements (paginacion, rangos, unidad, estacion activa, CSV parcial)
+- [ ] Pasos 7-9: meteorology, maps, analytics
 - [ ] Paso 10-11: integracion, verificacion y export de `openapi.json`

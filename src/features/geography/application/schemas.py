@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from src.core.exceptions import ValidationAppError
+from src.core.schemas import ImportResult, ImportRowError
 from src.core.validation import ElevationMeters, Latitude, Longitude
 
 
@@ -118,16 +119,6 @@ class GeoPolygonResponse(BaseModel):
     name: str
     coordinates: list[list[float]]
     created_at: datetime
-
-
-class ImportRowError(BaseModel):
-    row: int
-    reason: str
-
-
-class ImportResult(BaseModel):
-    inserted: int
-    errors: list[ImportRowError]
 
 
 class BBox(BaseModel):
