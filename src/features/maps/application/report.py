@@ -28,8 +28,8 @@ _TEMPLATE = _ENV.from_string(
     h1 { margin-bottom: 4px; }
     .meta { color: #4b5563; margin-bottom: 14px; }
     .layout { display: flex; gap: 18px; align-items: flex-start; }
-    .map { border: 1px solid #d1d5db; padding: 6px; }
-    .map img { width: 420px; height: 420px; image-rendering: pixelated; }
+    .map { border: 1px solid #d1d5db; padding: 6px; background: #fff; }
+    .map img { width: 420px; max-width: 100%; height: auto; display: block; }
     .legend { margin-top: 8px; font-size: 11px; color: #4b5563; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
     th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; }
@@ -118,12 +118,31 @@ def _colorize(grid: np.ndarray) -> Image.Image:
     return image.resize((max(200, array.shape[1] * 4), max(200, array.shape[0] * 4)), Image.NEAREST)
 
 
-def render_heatmap_html(heatmap: Heatmap, *, date_label: str) -> str:
+def _normalize_image_base64(image_base64: str) -> str:
+    """Acepta data URL o base64 puro y devuelve solo el payload base64."""
+    value = image_base64.strip()
+    if value.startswith("data:"):
+        # data:image/png;base64,AAAA...
+        _, _, payload = value.partition(",")
+        return payload.strip() or value
+    return value
+
+
+def render_heatmap_html(
+    heatmap: Heatmap,
+    *,
+    date_label: str,
+    captured_image_base64: str | None = None,
+) -> str:
     grid = np.asarray(heatmap.grid, dtype=np.float64)
-    image = _colorize(grid)
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    image_data = base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    if captured_image_base64:
+        image_data = _normalize_image_base64(captured_image_base64)
+    else:
+        image = _colorize(grid)
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        image_data = base64.b64encode(buffer.getvalue()).decode("ascii")
 
     return _TEMPLATE.render(
         pollutant=heatmap.pollutant.value,

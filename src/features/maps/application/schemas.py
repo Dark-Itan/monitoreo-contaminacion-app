@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from pydantic import Field
+
 from src.features.maps.domain.entities import InterpolationMethod
 from src.features.measurements.domain.pollutants import Pollutant
 
@@ -51,3 +53,15 @@ class CriticalZoneResponse(BaseModel):
 
 class CriticalZonesResponse(BaseModel):
     zones: list[CriticalZoneResponse]
+
+
+class HeatmapExportRequest(BaseModel):
+    image_base64: str = Field(
+        ...,
+        min_length=1,
+        description="Captura del mapa en base64 (data URL PNG o base64 puro)",
+    )
+    pollutant: Pollutant
+    date: str = Field(..., description="Fecha YYYY-MM-DD")
+    method: InterpolationMethod = InterpolationMethod.IDW
+    resolution: int = Field(50, ge=2, le=200)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date as date_type
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, Query, status
 from fastapi.responses import Response
 
 from src.core.pdf import html_to_pdf
@@ -14,6 +14,7 @@ from src.features.maps.application.schemas import (
     CriticalZoneResponse,
     CriticalZonesResponse,
     HeatmapBounds,
+    HeatmapExportRequest,
     HeatmapResponse,
     HeatmapStation,
 )
@@ -141,6 +142,51 @@ def export_heatmap(
         render_heatmap_html(heatmap, date_label=date_value.isoformat())
     )
     filename = f"heatmap-{pollutant.value.lower()}-{date_value.isoformat()}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
+
+
+@router.post(
+    "/export",
+    status_code=status.HTTP_200_OK,
+    summary="Exportar heatmap como PDF (con captura del mapa)",
+    responses={
+        200: {"content": {"application/pdf": {}}},
+        503: {"description": "Generador PDF no disponible"},
+    },
+)
+def export_heatmap_with_capture(
+    payload: HeatmapExportRequest = Body(...),
+    service: HeatmapService = Depends(get_heatmap_service),
+    _: User = Depends(analista_or_admin),
+) -> Response:
+    try:
+        date_value = date_type.fromisoformat(payload.date)
+    except ValueError as exc:
+        from src.core.exceptions import BadRequestError
+
+        raise BadRequestError(
+            "Fecha inválida",
+            fields={"date": "Use formato YYYY-MM-DD"},
+        ) from exc
+
+    heatmap = service.build_heatmap(
+        pollutant=payload.pollutant,
+        day=date_value,
+        method=payload.method,
+        resolution=payload.resolution,
+    )
+    pdf_bytes = html_to_pdf(
+        render_heatmap_html(
+            heatmap,
+            date_label=date_value.isoformat(),
+            captured_image_base64=payload.image_base64,
+        )
+    )
+    filename = f"heatmap-{payload.pollutant.value.lower()}-{date_value.isoformat()}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
