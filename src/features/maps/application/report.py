@@ -25,7 +25,7 @@ _TEMPLATE = _ENV.from_string(
   <title>Mapa de Calor - {{ pollutant }}</title>
   <style>
     @page { size: A4 portrait; margin: 18mm 14mm 16mm 14mm; }
-    body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #1f2937; font-size: 11px; line-height: 1.45; }
+    body { font-family: 'DejaVu Sans', 'Liberation Sans', Arial, Helvetica, sans-serif; margin: 0; color: #1f2937; font-size: 11px; line-height: 1.45; }
     h1 { margin: 0 0 6px 0; font-size: 22px; color: #0f172a; }
     h2 { margin: 0 0 8px 0; font-size: 14px; color: #0f172a; }
     .meta { color: #475569; margin-bottom: 14px; font-size: 11px; }
@@ -56,9 +56,9 @@ _TEMPLATE = _ENV.from_string(
   <div class="meta">
     <table class="meta-grid">
       <tr>
-        <td class="label">M?todo:</td>
+        <td class="label">Método:</td>
         <td>{{ method }}</td>
-        <td class="label">Resoluci?n:</td>
+        <td class="label">Resolución:</td>
         <td>{{ resolution }} x {{ resolution }}</td>
       </tr>
       <tr>
@@ -79,9 +79,9 @@ _TEMPLATE = _ENV.from_string(
       <img src="data:image/png;base64,{{ image_data }}" alt="Mapa de calor interpolado" />
     </div>
     <div class="legend">
-      <div>Escala de concentraci?n ({{ pollutant }})</div>
+      <div>Escala de concentración ({{ pollutant }})</div>
       <div class="legend-bar"></div>
-      <table class="legend-labels"><tr><td>M?n. {{ "%.2f"|format(vmin) }}</td><td>M?x. {{ "%.2f"|format(vmax) }}</td></tr></table>
+      <table class="legend-labels"><tr><td>Mín. {{ "%.2f"|format(vmin) }}</td><td>Máx. {{ "%.2f"|format(vmax) }}</td></tr></table>
     </div>
   </div>
 
@@ -109,10 +109,10 @@ _TEMPLATE = _ENV.from_string(
 
   <div class="note">
     <strong>Valores interpolados ? no son mediciones reales.</strong>
-    El mapa se genera por interpolaci?n IDW a partir de las estaciones mostradas.
+    El mapa se genera por interpolación IDW a partir de las estaciones mostradas.
   </div>
 
-  <footer>Sistema de Monitoreo de Contaminaci?n Atmosf?rica (Aeris).</footer>
+  <footer>Sistema de Monitoreo de Contaminación Atmosférica (Aeris).</footer>
 </body>
 </html>
 """

@@ -1,4 +1,4 @@
-# Backend Aeris (FastAPI) - imagen de producción para Railway
+# Backend Aeris (FastAPI) - imagen de produccion para Railway
 # Incluye dependencias del sistema para WeasyPrint (PDF).
 FROM python:3.11-slim-bookworm
 
@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 # Dependencias del sistema requeridas por WeasyPrint (cairo/pango/gdk-pixbuf/harfbuzz)
-# + fuentes básicas para que el PDF renderice texto correctamente.
+# + fuentes con soporte UTF-8/latino para que el PDF renderice acentos correctamente.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 \
     libpango-1.0-0 \
@@ -18,8 +18,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libharfbuzz-subset0 \
     libffi-dev \
     shared-mime-info \
-    fonts-liberation \
+    fontconfig \
     fonts-dejavu-core \
+    fonts-dejavu \
+    fonts-liberation \
+    && fc-cache -f -v \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
