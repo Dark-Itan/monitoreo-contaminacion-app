@@ -49,6 +49,35 @@ La aplicacion se despliega en tres instancias separadas:
 entorno. No hay `localhost` hardcodeado en el codigo. `docker-compose.yml` es
 solo para desarrollo local.
 
+## Produccion (Railway + Supabase)
+
+- **API:** <https://api-aeris-production.up.railway.app>
+- **Healthcheck:** <https://api-aeris-production.up.railway.app/health>
+- **Documentacion:** <https://api-aeris-production.up.railway.app/docs>
+- **Railway:** proyecto `api-aeris`, servicio `api-aeris`, builder Railpack.
+- **Arranque:** `uvicorn src.main:app --host 0.0.0.0 --port $PORT`.
+- **Pre-deploy:** `alembic upgrade head` (idempotente).
+- **Migraciones:** `0005_create_meteorology` (head).
+- **Base de datos:** PostgreSQL 15 en Supabase (pooler de sesion, puerto 5432).
+- **CORS:** `https://monitoreo-web-aeris.vercel.app,http://localhost:5173`.
+- **Admin:** `admin@monitoreo.com`, rol `admin`. La contrasena no se versiona.
+
+Verificacion:
+
+```powershell
+Invoke-RestMethod https://api-aeris-production.up.railway.app/health
+# {"status":"ok","db":"ok","version":"1.0.0"}
+```
+
+Despliegue (desde la raiz del monorepo):
+
+```powershell
+railway up ./api-monitoreo --path-as-root --service api-aeris --ci
+```
+
+La guia operativa completa (variables, CORS, migraciones, troubleshooting y
+detalles de la cuenta de Vercel) esta en `../infra/README.md`.
+
 ## Estructura
 
 ```
