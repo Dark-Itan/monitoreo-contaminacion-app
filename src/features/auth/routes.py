@@ -1,6 +1,8 @@
 """Endpoints de autenticacion. Solo transporte HTTP: la logica vive en AuthService."""
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 
 from src.features.auth.application.schemas import (
@@ -10,6 +12,7 @@ from src.features.auth.application.schemas import (
     RegisterRequest,
     RegisterResponse,
     UserResponse,
+    UserUpdateRequest,
 )
 from src.features.auth.application.services import AuthService
 from src.features.auth.dependencies import (
@@ -60,6 +63,42 @@ def register(
         role=payload.role,
     )
     return RegisterResponse(id=user.id, email=user.email, role=user.role)
+
+
+@router.get(
+    "/users",
+    response_model=list[UserResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Listar usuarios (solo admin)",
+)
+def list_users(
+    service: AuthService = Depends(get_auth_service),
+    _: User = Depends(admin_only),
+) -> list[UserResponse]:
+    return [
+        UserResponse.model_validate(user) for user in service.list_users()
+    ]
+
+
+@router.patch(
+    "/users/{user_id}",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Actualizar rol o estado de un usuario (solo admin)",
+)
+def update_user(
+    user_id: UUID,
+    payload: UserUpdateRequest,
+    service: AuthService = Depends(get_auth_service),
+    current_user: User = Depends(admin_only),
+) -> UserResponse:
+    updated = service.update_user(
+        user_id,
+        role=payload.role,
+        is_active=payload.is_active,
+        actor_id=current_user.id,
+    )
+    return UserResponse.model_validate(updated)
 
 
 @router.get(

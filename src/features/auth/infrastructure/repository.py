@@ -24,6 +24,14 @@ class SqlAlchemyUserRepository:
         row = self._session.get(UserModel, user_id)
         return self._to_entity(row) if row is not None else None
 
+    def list_all(self) -> list[User]:
+        rows = self._session.scalars(
+            select(UserModel).order_by(
+                UserModel.created_at.desc(), UserModel.email
+            )
+        ).all()
+        return [self._to_entity(row) for row in rows]
+
     def add(self, user: User) -> User:
         row = UserModel(
             id=user.id,
@@ -35,6 +43,19 @@ class SqlAlchemyUserRepository:
             created_at=user.created_at,
         )
         self._session.add(row)
+        self._session.flush()
+        return self._to_entity(row)
+
+    def save(self, user: User) -> User:
+        row = self._session.get(UserModel, user.id)
+        if row is None:
+            return self.add(user)
+
+        row.email = user.email
+        row.password_hash = user.password_hash
+        row.full_name = user.full_name
+        row.role = user.role.value
+        row.is_active = user.is_active
         self._session.flush()
         return self._to_entity(row)
 

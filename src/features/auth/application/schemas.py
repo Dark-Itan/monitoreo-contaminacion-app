@@ -5,7 +5,14 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from src.features.auth.domain.entities import Role
 
@@ -67,6 +74,17 @@ class UserResponse(BaseModel):
     role: Role
     is_active: bool
     created_at: datetime
+
+
+class UserUpdateRequest(BaseModel):
+    role: Role | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def require_at_least_one_field(self) -> "UserUpdateRequest":
+        if self.role is None and self.is_active is None:
+            raise ValueError("Debe enviar al menos un campo para actualizar")
+        return self
 
 
 class RegisterResponse(BaseModel):
