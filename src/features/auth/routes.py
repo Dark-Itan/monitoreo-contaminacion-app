@@ -1,7 +1,7 @@
 """Endpoints de autenticacion. Solo transporte HTTP: la logica vive en AuthService."""
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, Request, status
+from fastapi import APIRouter, Depends, status
 
 from src.features.auth.application.schemas import (
     LoginRequest,
@@ -19,7 +19,7 @@ from src.features.auth.dependencies import (
     require_roles,
 )
 from src.features.auth.domain.entities import Role, User
-from src.core.rate_limit import limiter
+from src.core.rate_limit import check_login_rate_limit
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -31,10 +31,9 @@ admin_only = require_roles(Role.ADMIN)
     response_model=LoginResponse,
     status_code=status.HTTP_200_OK,
     summary="Iniciar sesion",
+    dependencies=[Depends(check_login_rate_limit)],
 )
-@limiter.limit("5/minute")
 def login(
-    request: Request,
     payload: LoginRequest,
     service: AuthService = Depends(get_auth_service),
 ) -> LoginResponse:
