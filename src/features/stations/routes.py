@@ -148,7 +148,7 @@ def station_report(
         f"<tr><td>{m.measured_at}</td><td>{m.pollutant}</td><td>{float(m.value):.2f}</td><td>{m.unit}</td></tr>"
         for m in rows
     ) or "<tr><td colspan='4'>Sin mediciones</td></tr>"
-    html = f"""<!doctype html><html lang='es'><head><meta charset='utf-8'/>
+    html = """<!doctype html><html lang='es'><head><meta charset='utf-8'/>
     <style>
       body { font-family: 'DejaVu Sans', Arial, sans-serif; color:#1f2937; font-size:11px; margin:20px; }
       h1 { margin:0 0 6px 0; font-size:20px; }
@@ -157,8 +157,8 @@ def station_report(
       th,td { border:1px solid #d1d5db; padding:6px 8px; text-align:left; }
       th { background:#f1f5f9; }
     </style></head><body>
-    <h1>Reporte de estacion - {station_name}</h1>
-    <div class='meta'>Codigo: {station_code} &middot; Lat: {station_lat} &middot; Lon: {station_lon} &middot; Elevacion: {station_elev} m<br/>Mediciones (max. 200 mas recientes)</div>
+    <h1>Reporte de estaci?n - {station_name}</h1>
+    <div class='meta'>C?digo: {station_code} &middot; Lat: {station_lat} &middot; Lon: {station_lon} &middot; Elevaci?n: {station_elev} m<br/>Mediciones (m?x. 200 m?s recientes)</div>
     <table><thead><tr><th>Fecha</th><th>Contaminante</th><th>Valor</th><th>Unidad</th></tr></thead><tbody>{trs}</tbody></table>
     </body></html>""".format(
         station_name=station.name,
