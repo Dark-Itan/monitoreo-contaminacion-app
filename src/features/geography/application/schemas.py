@@ -180,3 +180,4 @@ class ElevationBounds(BaseModel):
 class ElevationGridResponse(BaseModel):
     grid: list[list[float]]
     bounds: ElevationBounds
+    source: str = "opentopodata-srtm30m"

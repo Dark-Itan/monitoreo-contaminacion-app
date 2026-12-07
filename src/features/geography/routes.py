@@ -151,16 +151,36 @@ async def import_points(
     "/elevation",
     response_model=ElevationGridResponse,
     status_code=status.HTTP_200_OK,
-    summary="Grid de elevacion simulado y determinista",
+    summary="Grid de elevación real del terreno (SRTM 30m)",
+    description=(
+        "Devuelve una grilla de elevaciones reales obtenidas desde OpenTopoData (SRTM 30m). "
+        "Acepta bbox=lon1,lat1,lon2,lat2 o parámetros min/max lat/lon. Sin simulación."
+    ),
 )
 def get_elevation(
-    bbox: str = Query(
-        ...,
-        description="lon1,lat1,lon2,lat2",
-        examples=["-74.20,4.50,-74.00,4.80"],
+    bbox: str | None = Query(
+        None,
+        description="lon1,lat1,lon2,lat2 (alternativa a min/max lat/lon)",
+        examples=["-93.18,16.70,-93.05,16.82"],
     ),
-    resolution: int = Query(50, ge=2, le=200, description="Celdas por eje"),
+    min_lat: float | None = Query(None, description="Latitud mínima (sur)"),
+    max_lat: float | None = Query(None, description="Latitud máxima (norte)"),
+    min_lon: float | None = Query(None, description="Longitud mínima (oeste)"),
+    max_lon: float | None = Query(None, description="Longitud máxima (este)"),
+    resolution: int = Query(20, ge=2, le=50, description="Celdas por eje (N x N)"),
     service: ElevationService = Depends(get_elevation_service),
     _: User = Depends(get_current_user),
 ) -> ElevationGridResponse:
-    return service.generate(parse_bbox(bbox), resolution)
+    if bbox:
+        parsed = parse_bbox(bbox)
+        return service.generate(parsed, resolution)
+
+    # Alternativa: min/max lat/lon (usada por frontend RF-02)
+    if min_lat is None or max_lat is None or min_lon is None or max_lon is None:
+        # Default: Tuxtla Gutiérrez (cubre estaciones demo)
+        min_lat, max_lat, min_lon, max_lon = 16.70, 16.82, -93.18, -93.05
+
+    from src.features.geography.application.schemas import BBox
+
+    parsed = BBox(min_lat=min_lat, max_lat=max_lat, min_lon=min_lon, max_lon=max_lon)
+    return service.generate(parsed, resolution)

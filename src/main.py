@@ -83,7 +83,6 @@ def create_app() -> FastAPI:
     # Los routers de features se incorporan aqui a medida que se implementan.
     from src.features.auth.routes import router as auth_router
     from src.features.geography.routes import router as geography_router
-    from src.features.geo.routes import router as geo_router
     from src.features.stations.routes import router as stations_router
     from src.features.measurements.routes import router as measurements_router
     from src.features.meteorology.routes import router as meteorology_router
@@ -92,7 +91,6 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(geography_router, prefix=settings.api_v1_prefix)
-    app.include_router(geo_router, prefix=settings.api_v1_prefix)
     app.include_router(stations_router, prefix=settings.api_v1_prefix)
     app.include_router(measurements_router, prefix=settings.api_v1_prefix)
     app.include_router(meteorology_router, prefix=settings.api_v1_prefix)
