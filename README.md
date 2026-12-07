@@ -1,23 +1,23 @@
-# Aeris ? API de Monitoreo de Contaminaci?n Atmosf?rica
+# Aeris — API de Monitoreo de Contaminación Atmosférica
 
-API RESTful para la gesti?n y an?lisis de calidad del aire: estaciones, mediciones de contaminantes, meteorolog?a, interpolaci?n espacial (IDW/Kriging), zonas cr?ticas y generaci?n de reportes PDF.
+API RESTful para la gestión y análisis de calidad del aire: estaciones, mediciones de contaminantes, meteorología, interpolación espacial (IDW/Kriging), zonas críticas y generación de reportes PDF.
 
-**Producci?n:** https://api-aeris-production.up.railway.app  
-> En producci?n, la documentaci?n interactiva (`/docs`, `/redoc`, `/openapi.json`) est? deshabilitada por seguridad.
+**Producción:** https://api-aeris-production.up.railway.app  
+> En producción, la documentación interactiva (`/docs`, `/redoc`, `/openapi.json`) está deshabilitada por seguridad.
 
 ---
 
-## Stack tecnol?gico
+## Stack tecnológico
 
-| Capa | Tecnolog?a |
+| Capa | Tecnología |
 |---|---|
 | Framework | FastAPI (Python 3.11) |
 | ORM / Migraciones | SQLAlchemy 2 + Alembic |
-| Validaci?n | Pydantic v2 |
-| Autenticaci?n | JWT (Bearer) + bcrypt |
-| Interpolaci?n | NumPy + PyKrige (Kriging ordinario) / IDW |
-| Reportes PDF | WeasyPrint (HTML ? PDF) |
-| Importaci?n de datos | pandas + openpyxl (CSV/XLSX) |
+| Validación | Pydantic v2 |
+| Autenticación | JWT (Bearer) + bcrypt |
+| Interpolación | NumPy + PyKrige (Kriging ordinario) / IDW |
+| Reportes PDF | WeasyPrint (HTML → PDF) |
+| Importación de datos | pandas + openpyxl (CSV/XLSX) |
 | Base de datos | PostgreSQL (Supabase) |
 | Rate limiting | SlowAPI |
 | Contenedor | Docker (`python:3.11-slim-bookworm`) |
@@ -38,7 +38,7 @@ src/
     geography/
     reports/
     analytics/
-  main.py               # composici?n de la app FastAPI
+  main.py               # composición de la app FastAPI
 alembic/                # migraciones
 ```
 
@@ -48,17 +48,17 @@ Cada feature separa:
 - `infrastructure`: repositorios/adaptadores (SQLAlchemy).
 - `routes.py`: capa HTTP (transporte).
 
-## M?dulos / endpoints principales
+## Módulos / endpoints principales
 
-| M?dulo | Prefijo | Descripci?n |
+| Módulo | Prefijo | Descripción |
 |---|---|---|
-| Auth | `/api/v1/auth` | Login JWT, registro y gesti?n de usuarios (roles) |
-| Estaciones | `/api/v1/stations` | CRUD de estaciones + reporte PDF por estaci?n |
-| Mediciones | `/api/v1/measurements` | CRUD, consulta por filtros e importaci?n CSV/XLSX |
-| Meteorolog?a | `/api/v1/meteorology` | Variables meteorol?gicas por estaci?n/fecha |
-| Mapas | `/api/v1/maps` | Heatmap (IDW/Kriging), zonas cr?ticas, exportaci?n de mapa a PDF |
-| Geograf?a | `/api/v1/geo` | Puntos, pol?gonos de zona, elevaci?n (SRTM) e importaci?n |
-| Anal?tica | `/api/v1/analytics` | Agregaciones/series para gr?ficas |
+| Auth | `/api/v1/auth` | Login JWT, registro y gestión de usuarios (roles) |
+| Estaciones | `/api/v1/stations` | CRUD de estaciones + reporte PDF por estación |
+| Mediciones | `/api/v1/measurements` | CRUD, consulta por filtros e importación CSV/XLSX |
+| Meteorología | `/api/v1/meteorology` | Variables meteorológicas por estación/fecha |
+| Mapas | `/api/v1/maps` | Heatmap (IDW/Kriging), zonas críticas, exportación de mapa a PDF |
+| Geografía | `/api/v1/geo` | Puntos, polígonos de zona, elevación (SRTM) e importación |
+| Analítica | `/api/v1/analytics` | Agregaciones/series para gráficas |
 | Reportes | `/api/v1/reports` | Reportes/exportaciones |
 | Health | `/health` | Estado del servicio y de la base de datos |
 
@@ -66,16 +66,16 @@ Cada feature separa:
 
 - **JWT Bearer** con control de acceso por rol (RBAC: `admin`, `tecnico`, etc.).
 - **Rate limiting**: 5 intentos/min por IP en `POST /auth/login` y 100 req/min global por IP.
-- **CORS** restringido por or?genes configurados.
+- **CORS** restringido por orígenes configurados.
 - **Cabeceras de seguridad**: `X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security`, `Content-Security-Policy`.
-- **Validaci?n de uploads**: extensi?n/MIME y parseo real (pandas) para importaciones CSV/XLSX.
-- **Swagger deshabilitado** en producci?n.
+- **Validación de uploads**: extensión/MIME y parseo real (pandas) para importaciones CSV/XLSX.
+- **Swagger deshabilitado** en producción.
 
-## Instalaci?n y ejecuci?n local
+## Instalación y ejecución local
 
 ### Requisitos
 - Python 3.11+
-- PostgreSQL (o cadena de conexi?n compatible)
+- PostgreSQL (o cadena de conexión compatible)
 
 ### 1) Crear entorno e instalar dependencias
 ```bash
@@ -86,7 +86,7 @@ pip install -r requirements.txt
 ```
 
 ### 2) Configurar variables de entorno
-Crea un archivo `.env` en la ra?z de `api-monitoreo/` (ejemplo):
+Crea un archivo `.env` en la raíz de `api-monitoreo/` (ejemplo):
 
 ```env
 ENVIRONMENT=development
@@ -103,7 +103,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=60
 CORS_ORIGINS=["http://localhost:5173"]
 ```
 
-> La configuraci?n se carga con Pydantic Settings (`src/core/config.py`). Ajusta los nombres seg?n tu entorno.
+> La configuración se carga con Pydantic Settings (`src/core/config.py`). Ajusta los nombres según tu entorno.
 
 ### 3) Migraciones
 ```bash
@@ -128,5 +128,5 @@ docker run --env-file .env -p 8000:8000 aeris-api
 
 ## Notas
 
-- El heatmap soporta m?todo `IDW` y `KRIGING` (PyKrige, kriging ordinario) con grilla configurable y filtro por contaminante/fecha/hora.
-- La exportaci?n de mapa a PDF recibe la captura real del mapa (canvas) desde el frontend y la incrusta en el reporte.
+- El heatmap soporta método `IDW` y `KRIGING` (PyKrige, kriging ordinario) con grilla configurable y filtro por contaminante/fecha/hora.
+- La exportación de mapa a PDF recibe la captura real del mapa (canvas) desde el frontend y la incrusta en el reporte.
