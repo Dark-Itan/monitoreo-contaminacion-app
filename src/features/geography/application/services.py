@@ -196,5 +196,6 @@ class ElevationService:
                 min_lon=bbox.min_lon,
                 max_lon=bbox.max_lon,
             ),
+            resolution=resolution,
             source="opentopodata-srtm30m",
         )
