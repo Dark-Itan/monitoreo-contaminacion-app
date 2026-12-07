@@ -1,6 +1,4 @@
 """Endpoints de autenticacion. Solo transporte HTTP: la logica vive en AuthService."""
-from __future__ import annotations
-
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Request, status
@@ -37,7 +35,7 @@ admin_only = require_roles(Role.ADMIN)
 @limiter.limit("5/minute")
 def login(
     request: Request,
-    payload: LoginRequest = Body(...),
+    payload: LoginRequest,
     service: AuthService = Depends(get_auth_service),
 ) -> LoginResponse:
     token, user = service.login(str(payload.email), payload.password)
