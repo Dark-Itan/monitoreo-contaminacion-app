@@ -102,6 +102,10 @@ class GeoPolygonService:
     def list_polygons(self) -> list[GeoPolygon]:
         return self._polygons.list_all()
 
+    def delete(self, polygon_id: UUID) -> None:
+        if not self._polygons.delete(polygon_id):
+            raise GeoPointNotFoundError()
+
 
 class ElevationService:
     """Obtiene elevaciones reales desde OpenTopoData (SRTM 30m). Sin simulación."""

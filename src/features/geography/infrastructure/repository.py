@@ -103,6 +103,14 @@ class SqlAlchemyGeoPolygonRepository:
         self._session.flush()
         return self._to_entity(row)
 
+    def delete(self, polygon_id: UUID) -> bool:
+        row = self._session.get(GeoPolygonModel, polygon_id)
+        if row is None:
+            return False
+        self._session.delete(row)
+        self._session.flush()
+        return True
+
     @staticmethod
     def _to_entity(row: GeoPolygonModel) -> GeoPolygon:
         return GeoPolygon(

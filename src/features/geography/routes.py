@@ -132,6 +132,20 @@ def list_polygons(
     ]
 
 
+@router.delete(
+    "/polygons/{polygon_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Eliminar poligono",
+)
+def delete_polygon(
+    polygon_id: UUID,
+    service: GeoPolygonService = Depends(get_polygon_service),
+    _: User = Depends(admin_only),
+) -> Response:
+    service.delete(polygon_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post(
     "/import",
     response_model=ImportResult,
