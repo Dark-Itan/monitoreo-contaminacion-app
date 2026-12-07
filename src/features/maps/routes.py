@@ -32,7 +32,7 @@ analista_or_admin = require_roles(Role.ANALISTA, Role.ADMIN)
     "/heatmap",
     response_model=HeatmapResponse,
     status_code=status.HTTP_200_OK,
-    summary="Heatmap interpolado (IDW)",
+    summary="Heatmap interpolado (IDW/Kriging)",
 )
 def get_heatmap(
     pollutant: Pollutant = Query(..., description="Contaminante"),
@@ -84,6 +84,10 @@ def get_critical_zones(
         description="Fecha UTC en formato YYYY-MM-DD",
     ),
     threshold: float = Query(..., ge=0, description="Umbral del contaminante"),
+    method: InterpolationMethod = Query(
+        InterpolationMethod.IDW,
+        description="Metodo de interpolacion",
+    ),
     service: HeatmapService = Depends(get_heatmap_service),
     _: User = Depends(get_current_user),
 ) -> CriticalZonesResponse:
@@ -91,6 +95,7 @@ def get_critical_zones(
         pollutant=pollutant,
         day=date_value,
         threshold=threshold,
+        method=method,
     )
     return CriticalZonesResponse(
         zones=[

@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta, timezone
 
 import numpy as np
 
+from src.core.exceptions import BadRequestError
 from src.features.maps.domain.critical_zones import find_critical_zones
 from src.features.maps.domain.entities import (
     CriticalZone,
@@ -17,6 +18,7 @@ from src.features.maps.domain.errors import (
     UnsupportedInterpolationMethodError,
 )
 from src.features.maps.domain.idw import GeoBounds, compute_bounds, idw_grid
+from src.features.maps.domain.kriging import kriging_grid
 from src.features.maps.domain.repositories import MapDataRepository
 from src.features.measurements.domain.pollutants import Pollutant
 
@@ -39,13 +41,14 @@ class HeatmapService:
         method: InterpolationMethod,
         resolution: int,
     ) -> Heatmap:
-        if method is not InterpolationMethod.IDW:
+        if method not in (InterpolationMethod.IDW, InterpolationMethod.KRIGING):
             raise UnsupportedInterpolationMethodError()
 
         samples, bounds, grid = self._interpolate(
             pollutant=pollutant,
             day=day,
             resolution=resolution,
+            method=method,
         )
         return Heatmap(
             pollutant=pollutant,
@@ -65,11 +68,13 @@ class HeatmapService:
         day: date,
         threshold: float,
         resolution: int = 50,
+        method: InterpolationMethod = InterpolationMethod.IDW,
     ) -> list[CriticalZone]:
         _, bounds, grid = self._interpolate(
             pollutant=pollutant,
             day=day,
             resolution=resolution,
+            method=method,
         )
         return find_critical_zones(grid, bounds, threshold)
 
@@ -79,6 +84,7 @@ class HeatmapService:
         pollutant: Pollutant,
         day: date,
         resolution: int,
+        method: InterpolationMethod = InterpolationMethod.IDW,
     ) -> tuple[list[StationSample], GeoBounds, np.ndarray]:
         day_start, day_end = _day_range(day)
         samples = self._data.station_values(
@@ -93,17 +99,31 @@ class HeatmapService:
             [sample.lat for sample in samples],
             [sample.lon for sample in samples],
         )
-        grid = idw_grid(
-            station_lats=np.array(
-                [sample.lat for sample in samples], dtype=np.float64
-            ),
-            station_lons=np.array(
-                [sample.lon for sample in samples], dtype=np.float64
-            ),
-            values=np.array(
-                [sample.value for sample in samples], dtype=np.float64
-            ),
-            bounds=bounds,
-            resolution=resolution,
-        )
+        lats = np.array([sample.lat for sample in samples], dtype=np.float64)
+        lons = np.array([sample.lon for sample in samples], dtype=np.float64)
+        values = np.array([sample.value for sample in samples], dtype=np.float64)
+
+        if method == InterpolationMethod.KRIGING:
+            try:
+                grid = kriging_grid(
+                    station_lats=lats,
+                    station_lons=lons,
+                    values=values,
+                    bounds=bounds,
+                    resolution=resolution,
+                )
+            except ValueError as exc:
+                raise BadRequestError(
+                    str(exc),
+                    code="KRIGING_ERROR",
+                    fields={"method": "No se pudo calcular Kriging con los datos disponibles"},
+                ) from exc
+        else:
+            grid = idw_grid(
+                station_lats=lats,
+                station_lons=lons,
+                values=values,
+                bounds=bounds,
+                resolution=resolution,
+            )
         return samples, bounds, grid
