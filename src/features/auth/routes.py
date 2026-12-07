@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Body, Depends, Request, status
 
 from src.features.auth.application.schemas import (
     LoginRequest,
@@ -37,7 +37,7 @@ admin_only = require_roles(Role.ADMIN)
 @limiter.limit("5/minute")
 def login(
     request: Request,
-    payload: LoginRequest,
+    payload: LoginRequest = Body(...),
     service: AuthService = Depends(get_auth_service),
 ) -> LoginResponse:
     token, user = service.login(str(payload.email), payload.password)
