@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, status
 
-from src.core.security import analista_or_admin
-from src.features.auth.domain.entities import User
+from src.features.auth.dependencies import require_roles
+from src.features.auth.domain.entities import Role, User
 from src.features.geo.application.schemas import ElevationResponse
 from src.features.geo.application.service import get_real_elevation
 
 router = APIRouter(prefix="/geo", tags=["Geografia"])
+
+analista_or_admin = require_roles(Role.ANALISTA, Role.ADMIN)
 
 
 @router.get(
