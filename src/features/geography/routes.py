@@ -150,14 +150,15 @@ def delete_polygon(
     "/import",
     response_model=ImportResult,
     status_code=status.HTTP_200_OK,
-    summary="Importar puntos desde CSV (insercion parcial)",
+    summary="Importar puntos desde CSV/XLSX (insercion parcial)",
 )
 async def import_points(
-    file: UploadFile = File(..., description="CSV: name, lat, lon, elevation_m"),
+    file: UploadFile = File(..., description="CSV/XLSX: name, lat, lon, elevation_m"),
     service: GeoPointService = Depends(get_point_service),
     _: User = Depends(admin_or_tecnico),
 ) -> ImportResult:
     content = await file.read()
+    validate_import_file(file, content)
     return service.import_csv(content)
 
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 
 from src.features.auth.application.schemas import (
     LoginRequest,
@@ -21,6 +21,7 @@ from src.features.auth.dependencies import (
     require_roles,
 )
 from src.features.auth.domain.entities import Role, User
+from src.core.rate_limit import limiter
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -33,7 +34,9 @@ admin_only = require_roles(Role.ADMIN)
     status_code=status.HTTP_200_OK,
     summary="Iniciar sesion",
 )
+@limiter.limit("5/minute")
 def login(
+    request: Request,
     payload: LoginRequest,
     service: AuthService = Depends(get_auth_service),
 ) -> LoginResponse:

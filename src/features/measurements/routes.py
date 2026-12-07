@@ -16,6 +16,7 @@ from fastapi import (
 
 from src.core.deps import PaginationParams
 from src.core.schemas import ImportResult
+from src.core.file_validation import validate_import_file
 from src.features.auth.dependencies import get_current_user, require_roles
 from src.features.auth.domain.entities import Role, User
 from src.features.measurements.application.schemas import (
@@ -114,17 +115,18 @@ def delete_measurement(
     "/import",
     response_model=ImportResult,
     status_code=status.HTTP_200_OK,
-    summary="Importar mediciones desde CSV (insercion parcial)",
+    summary="Importar mediciones desde CSV/XLSX (insercion parcial)",
 )
 async def import_measurements(
     file: UploadFile = File(
         ...,
         description=(
-            "CSV: station_code, pollutant, value, unit, measured_at"
+            "CSV/XLSX: station_code, pollutant, value, unit, measured_at"
         ),
     ),
     service: MeasurementService = Depends(get_measurement_service),
     _: User = Depends(admin_or_tecnico),
 ) -> ImportResult:
     content = await file.read()
+    validate_import_file(file, content)
     return service.import_csv(content)

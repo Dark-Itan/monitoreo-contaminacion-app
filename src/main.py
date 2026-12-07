@@ -3,13 +3,16 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from src.core.config import settings
 from src.core.database import check_database
 from src.core.exceptions import register_exception_handlers
+from src.core.rate_limit import limiter
 from src.core.schemas import HealthResponse
 
 logging.basicConfig(
@@ -32,6 +35,7 @@ OPENAPI_TAGS = [
 
 
 def create_app() -> FastAPI:
+    is_dev = settings.environment == "development"
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
@@ -40,9 +44,9 @@ def create_app() -> FastAPI:
             "Autenticacion JWT, CRUDs por estacion, interpolacion IDW y reportes."
         ),
         openapi_tags=OPENAPI_TAGS,
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if is_dev else None,
+        redoc_url="/redoc" if is_dev else None,
+        openapi_url="/openapi.json" if is_dev else None,
     )
 
     if settings.cors_origin_list:
@@ -55,6 +59,26 @@ def create_app() -> FastAPI:
         )
 
     register_exception_handlers(app)
+
+    # Rate limiting (global 100/min por IP; login tiene l?mite m?s estricto).
+    app.state.limiter = limiter
+    app.add_middleware(SlowAPIMiddleware)
+
+    @app.exception_handler(RateLimitExceeded)
+    async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Demasiadas peticiones. Intenta de nuevo m?s tarde."},
+        )
+
+    @app.middleware("http")
+    async def security_headers_middleware(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers["Content-Security-Policy"] = "default-src 'self'"
+        return response
 
     @app.get(
         "/health",
