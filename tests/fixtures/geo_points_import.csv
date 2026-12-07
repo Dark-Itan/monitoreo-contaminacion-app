@@ -1,8 +1,0 @@
-name,lat,lon,elevation_m
-Cerro Norte,4.711,-74.072,2640
-Parque Central,4.650,-74.050,2550
-Zona Texto,abc,-74.100,2500
-Latitud Fuera,95.0,-74.100,2500
-Longitud Fuera,4.600,-190.0,2500
-Altitud Fuera,4.600,-74.100,12000
-Sin Nombre,,-74.100,2500
