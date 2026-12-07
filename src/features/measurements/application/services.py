@@ -126,6 +126,12 @@ class MeasurementService:
             raise MeasurementNotFoundError()
 
     def import_csv(self, content: bytes) -> ImportResult:
+        # Soporte .xlsx: convertir a CSV para reutilizar el parser existente
+        if content[:2] == b"PK":
+            import io as _io
+            import pandas as pd  # type: ignore
+            df = pd.read_excel(_io.BytesIO(content), engine="openpyxl")
+            content = df.to_csv(index=False).encode("utf-8")
         valid_rows, errors = parse_measurement_csv(content, self._stations)
         now = datetime.now(timezone.utc)
         measurements = [

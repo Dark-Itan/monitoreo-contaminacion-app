@@ -23,10 +23,13 @@ from src.features.maps.domain.repositories import MapDataRepository
 from src.features.measurements.domain.pollutants import Pollutant
 
 
-def _day_range(day: date) -> tuple[datetime, datetime]:
-    """Rango UTC [inicio del dia, inicio del dia siguiente)."""
+def _day_range(day: date, hour: int | None = None) -> tuple[datetime, datetime]:
+    """Rango UTC [inicio del dia, inicio del dia siguiente) o de una hora específica."""
     start = datetime.combine(day, time.min, tzinfo=timezone.utc)
-    return start, start + timedelta(days=1)
+    if hour is None:
+        return start, start + timedelta(days=1)
+    hour_start = start + timedelta(hours=hour)
+    return hour_start, hour_start + timedelta(hours=1)
 
 
 class HeatmapService:
@@ -40,6 +43,7 @@ class HeatmapService:
         day: date,
         method: InterpolationMethod,
         resolution: int,
+        hour: int | None = None,
     ) -> Heatmap:
         if method not in (InterpolationMethod.IDW, InterpolationMethod.KRIGING):
             raise UnsupportedInterpolationMethodError()
@@ -49,6 +53,7 @@ class HeatmapService:
             day=day,
             resolution=resolution,
             method=method,
+            hour=hour,
         )
         return Heatmap(
             pollutant=pollutant,
@@ -69,12 +74,14 @@ class HeatmapService:
         threshold: float,
         resolution: int = 50,
         method: InterpolationMethod = InterpolationMethod.IDW,
+        hour: int | None = None,
     ) -> list[CriticalZone]:
         _, bounds, grid = self._interpolate(
             pollutant=pollutant,
             day=day,
             resolution=resolution,
             method=method,
+            hour=hour,
         )
         return find_critical_zones(grid, bounds, threshold)
 
@@ -85,8 +92,9 @@ class HeatmapService:
         day: date,
         resolution: int,
         method: InterpolationMethod = InterpolationMethod.IDW,
+        hour: int | None = None,
     ) -> tuple[list[StationSample], GeoBounds, np.ndarray]:
-        day_start, day_end = _day_range(day)
+        day_start, day_end = _day_range(day, hour)
         samples = self._data.station_values(
             pollutant=pollutant,
             day_start=day_start,

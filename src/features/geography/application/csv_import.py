@@ -20,14 +20,26 @@ REQUIRED_COLUMNS = {"name", "lat", "lon", "elevation_m"}
 MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
-def parse_geo_points_csv(
-    content: bytes,
-) -> tuple[list[GeoPointCreate], list[ImportRowError]]:
-    if len(content) > MAX_FILE_BYTES:
-        raise BadRequestError(
-            "El archivo supera el limite de 10 MB",
-            code="FILE_TOO_LARGE",
-        )
+def _rows_from_content(content: bytes) -> list[dict[str, str | None]]:
+    # Soporta CSV (UTF-8) y Excel .xlsx
+    if content[:2] == b"PK":
+        try:
+            import pandas as pd  # type: ignore
+            df = pd.read_excel(io.BytesIO(content), engine="openpyxl")
+        except Exception as exc:
+            raise BadRequestError(
+                "No se pudo leer el archivo Excel (.xlsx)",
+                code="INVALID_XLSX",
+            ) from exc
+        df = df.fillna("")
+        rows: list[dict[str, str | None]] = []
+        for _, r in df.iterrows():
+            row: dict[str, str | None] = {}
+            for k, v in r.to_dict().items():
+                key = str(k).strip().lower()
+                row[key] = str(v).strip() if v is not None else ""
+            rows.append(row)
+        return rows
 
     try:
         text = content.decode("utf-8-sig")
@@ -60,20 +72,48 @@ def parse_geo_points_csv(
             fields={"file": f"Columnas faltantes: {', '.join(sorted(missing))}"},
         )
 
-    valid_rows: list[GeoPointCreate] = []
-    errors: list[ImportRowError] = []
-
-    for row_number, raw_row in enumerate(reader, start=2):
+    rows: list[dict[str, str | None]] = []
+    for raw_row in reader:
         row: dict[str, str | None] = {}
         for key, value in raw_row.items():
             if key is None:
                 continue
             normalized_key = key.strip().lower()
             row[normalized_key] = value.strip() if isinstance(value, str) else value
+        rows.append(row)
+    return rows
 
+
+def parse_geo_points_csv(
+    content: bytes,
+) -> tuple[list[GeoPointCreate], list[ImportRowError]]:
+    if len(content) > MAX_FILE_BYTES:
+        raise BadRequestError(
+            "El archivo supera el limite de 10 MB",
+            code="FILE_TOO_LARGE",
+        )
+
+    rows = _rows_from_content(content)
+    if not rows:
+        raise BadRequestError("El archivo no contiene filas", code="EMPTY_CSV")
+
+    # validar columnas para xlsx (csv ya validado)
+    if rows:
+        available = set(rows[0].keys())
+        missing = REQUIRED_COLUMNS - available
+        if missing:
+            raise BadRequestError(
+                "Faltan columnas obligatorias",
+                code="INVALID_CSV_HEADER",
+                fields={"file": f"Columnas faltantes: {', '.join(sorted(missing))}"},
+            )
+
+    valid_rows: list[GeoPointCreate] = []
+    errors: list[ImportRowError] = []
+
+    for row_number, row in enumerate(rows, start=2):
         if not any(value for value in row.values()):
             continue
-
         try:
             valid_rows.append(
                 GeoPointCreate(

@@ -46,6 +46,7 @@ def get_heatmap(
         description="Metodo de interpolacion",
     ),
     resolution: int = Query(50, ge=2, le=200, description="Celdas por eje"),
+    hour: int | None = Query(None, ge=0, le=23, description="Hora UTC (0-23)"),
     service: HeatmapService = Depends(get_heatmap_service),
     _: User = Depends(get_current_user),
 ) -> HeatmapResponse:
@@ -54,6 +55,7 @@ def get_heatmap(
         day=date_value,
         method=method,
         resolution=resolution,
+        hour=hour,
     )
     return HeatmapResponse(
         pollutant=heatmap.pollutant,
@@ -88,6 +90,7 @@ def get_critical_zones(
         InterpolationMethod.IDW,
         description="Metodo de interpolacion",
     ),
+    hour: int | None = Query(None, ge=0, le=23, description="Hora UTC (0-23)"),
     service: HeatmapService = Depends(get_heatmap_service),
     _: User = Depends(get_current_user),
 ) -> CriticalZonesResponse:
@@ -96,6 +99,7 @@ def get_critical_zones(
         day=date_value,
         threshold=threshold,
         method=method,
+        hour=hour,
     )
     return CriticalZonesResponse(
         zones=[
@@ -126,6 +130,7 @@ def export_heatmap(
         description="Metodo de interpolacion",
     ),
     resolution: int = Query(50, ge=2, le=200, description="Celdas por eje"),
+    hour: int | None = Query(None, ge=0, le=23, description="Hora UTC (0-23)"),
     service: HeatmapService = Depends(get_heatmap_service),
     _: User = Depends(analista_or_admin),
 ) -> Response:
@@ -142,6 +147,7 @@ def export_heatmap(
         day=date_value,
         method=method,
         resolution=resolution,
+        hour=hour,
     )
     pdf_bytes = html_to_pdf(
         render_heatmap_html(heatmap, date_label=date_value.isoformat())
@@ -183,6 +189,7 @@ def export_heatmap_with_capture(
         day=date_value,
         method=payload.method,
         resolution=payload.resolution,
+        hour=payload.hour,
     )
     pdf_bytes = html_to_pdf(
         render_heatmap_html(

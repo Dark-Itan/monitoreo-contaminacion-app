@@ -65,3 +65,4 @@ class HeatmapExportRequest(BaseModel):
     date: str = Field(..., description="Fecha YYYY-MM-DD")
     method: InterpolationMethod = InterpolationMethod.IDW
     resolution: int = Field(50, ge=2, le=200)
+    hour: int | None = Field(None, ge=0, le=23, description="Hora UTC (0-23)")
